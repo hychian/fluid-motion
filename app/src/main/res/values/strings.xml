@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Fluid Motion</string>
+    <string name="xposed_description">iOS-style spring animations for One UI 8.5 (Tab S9): unlock, app zoom, shade fly-in, wake/lockscreen, folders &amp; app launch.</string>
+</resources>
