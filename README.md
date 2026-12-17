@@ -1,69 +1,69 @@
 # Fluid Motion (One UI 8.5 / Tab S9)
 
-Módulo LSPosed/Xposed (`dev.flexy.fluidmotion`, versión `0.3.0`) orientado a **One UI 8.5 (Android 16)** y probado en **Samsung Galaxy Tab S9**, que reemplaza o suaviza las transiciones del sistema y del launcher con resortes físicos estilo iOS a 120 Hz.
+LSPosed/Xposed module (`dev.flexy.fluidmotion`, version `0.3.0`) for **One UI 8.5 (Android 16)**, tested on the **Samsung Galaxy Tab S9**. It replaces or smooths system and launcher transitions with iOS-style physical springs at 120 Hz.
 
-## Alcance (LSPosed Scope)
+## LSPosed scope
 
-Definido en `app/src/main/res/values/arrays.xml`:
+Defined in `app/src/main/res/values/arrays.xml`:
 - `com.android.systemui`
 - `com.sec.android.app.launcher`
 
 ---
 
-## Características y bases de animación
+## Features and animation bases
 
 ### SystemUI (`com.android.systemui`)
-- **Desbloqueo hacia app ([AppUnlock.java](app/src/main/java/dev/flexy/fluidmotion/AppUnlock.java))**
-  - Hook en `KeyguardSecLegacyUnlockAnimationControllerImpl` (`playAppUnlockAnimation`, `updateLeashAlpha`) y `ValueAnimator.setDuration`.
-  - Zoom de superficie (`SurfaceControl`) con resorte sub-paso e interpolación cuadrática suave de opacidad.
-- **Encendido, Apagado y Bouncer ([ScreenWakeLock.java](app/src/main/java/dev/flexy/fluidmotion/ScreenWakeLock.java))**
-  - **Wake iOS**: animaciones escalonadas de elementos de pantalla de bloqueo (`KeyguardTouchAnimator`, `ScreenOnAffordanceViewController`, `ScreenOnAffordanceViewController$1$1#emit`) con fallback por `SecLifecycle.setLifecycle` (`ScreenLifecycle` estado `2`) para mayor consistencia con AOD.
-  - **Lock / Screen Off**: `UnlockedScreenOffAnimationController` (`startAnimation`, `animateInKeyguard`, `onStartedWakingUp`) y `KeyguardViewMediator.onStartedGoingToSleep`.
-  - **Bouncer PIN/Patrón**: entrada con resorte en `KeyguardSecSecurityContainerController.startAppearAnimation`.
-  - Todos los callbacks potencialmente ejecutados desde hilos Binder se despachan al hilo principal (`SpringSolver.runOnMain`).
-- **Panel rápido y notificaciones ([ShadeFlyIn.java](app/src/main/java/dev/flexy/fluidmotion/ShadeFlyIn.java))**
-  - Hooks en `SecPanelSplitHelper` (`onPanelExpansionChanged`, `updateState`, `updateTransitionVisibility`), `SecPanelWindowBlurBinder` y `AndroidComposeView.dispatchDraw`.
-  - Compatibilidad One UI 8.5 Compose (`getChildren$ui_release` con fallback `getChildren$ui`), piezas mediante `RenderNode`, soporte para transición lateral en tablet y resolución de `notification_stack_scroller` dentro de `shadeRootView`.
-- **Efectos extra de SystemUI ([SystemUiEffects.java](app/src/main/java/dev/flexy/fluidmotion/SystemUiEffects.java))**
-  - **Panel de volumen**: entrada lateral con resorte en `VolumePanelWindow.onStart` y `SubFullLayoutVolumePanelWindow.onStart`, además de ajuste en `VolumePanelMotion.getSeekBarTouchUpAnimation`.
-  - **Notificaciones y Heads-Up**: entrada y expansión por gesto en `ExpandableNotificationRow` (`performAddAnimation`, `onExpandedByGesture`).
-  - **Gesto Atrás predictivo**: ajuste de parámetros de resorte en `BackPanelController.updateActiveIndicatorSpringParams`.
-  - **QS Tiles clásicos**: micro-rebote táctil en `QSTileViewImpl.onTouchEvent`.
+- **Unlock into an app ([AppUnlock.java](app/src/main/java/dev/flexy/fluidmotion/AppUnlock.java))**
+  - Hooks `KeyguardSecLegacyUnlockAnimationControllerImpl` (`playAppUnlockAnimation`, `updateLeashAlpha`) and `ValueAnimator.setDuration`.
+  - Surface zoom (`SurfaceControl`) with a sub-stepped spring and smooth quadratic opacity interpolation.
+- **Screen on, screen off and bouncer ([ScreenWakeLock.java](app/src/main/java/dev/flexy/fluidmotion/ScreenWakeLock.java))**
+  - **iOS-style wake**: staggered animations of lock screen elements (`KeyguardTouchAnimator`, `ScreenOnAffordanceViewController`, `ScreenOnAffordanceViewController$1$1#emit`), with a fallback through `SecLifecycle.setLifecycle` (`ScreenLifecycle` state `2`) for more consistent behavior with AOD.
+  - **Lock / screen off**: `UnlockedScreenOffAnimationController` (`startAnimation`, `animateInKeyguard`, `onStartedWakingUp`) and `KeyguardViewMediator.onStartedGoingToSleep`.
+  - **PIN/pattern bouncer**: spring entrance in `KeyguardSecSecurityContainerController.startAppearAnimation`.
+  - Every callback that may run on a Binder thread is dispatched to the main thread (`SpringSolver.runOnMain`).
+- **Quick panel and notifications ([ShadeFlyIn.java](app/src/main/java/dev/flexy/fluidmotion/ShadeFlyIn.java))**
+  - Hooks `SecPanelSplitHelper` (`onPanelExpansionChanged`, `updateState`, `updateTransitionVisibility`), `SecPanelWindowBlurBinder` and `AndroidComposeView.dispatchDraw`.
+  - Works with One UI 8.5 Compose (`getChildren$ui_release`, falling back to `getChildren$ui`), animates pieces through `RenderNode`, supports the tablet side transition and resolves `notification_stack_scroller` inside `shadeRootView`.
+- **Extra SystemUI effects ([SystemUiEffects.java](app/src/main/java/dev/flexy/fluidmotion/SystemUiEffects.java))**
+  - **Volume panel**: spring side entrance in `VolumePanelWindow.onStart` and `SubFullLayoutVolumePanelWindow.onStart`, plus tuning in `VolumePanelMotion.getSeekBarTouchUpAnimation`.
+  - **Notifications and heads-up**: entrance and gesture expansion in `ExpandableNotificationRow` (`performAddAnimation`, `onExpandedByGesture`).
+  - **Predictive back gesture**: spring parameter tuning in `BackPanelController.updateActiveIndicatorSpringParams`.
+  - **Classic QS tiles**: small touch bounce in `QSTileViewImpl.onTouchEvent`.
 
 ### One UI Home / Launcher (`com.sec.android.app.launcher`)
-- **Fly-in al desbloquear ([UnlockFlyIn.java](app/src/main/java/dev/flexy/fluidmotion/UnlockFlyIn.java))**
-  - Hook en `ILauncherUnlockAnimationController$Stub` para animar iconos en `CellLayout`, barra de búsqueda, indicador de páginas y taskbar.
-- **Animaciones del Launcher ([LauncherAnimations.java](app/src/main/java/dev/flexy/fluidmotion/LauncherAnimations.java))**
-  - **Iconos (`IconViewImpl.dispatchTouchEvent`)**: compresión al presionar (`0.89x`) y rebote al soltar con continuidad de velocidad.
-  - **Carpetas (`OpenPopupFolderContainer`, `OpenFullFolderContainer`)**: escala del contenedor y entrada escalonada de iconos internos.
-  - **Cajón de apps (`ApplistContainer`)**: entrada suave al adjuntarse y ajuste de velocidad de cambio de página en `FastRecyclerView.getPageSnapDuration`.
-  - **Recientes (`TaskListContainerView`, `TaskView`)**: entrada escalonada de tarjetas.
-  - **Taskbar (`TaskbarView`)**: ajuste de rigidez y amortiguación en `getCustomStiffness` y `getSpringForce`.
-  - **Apertura y cierre de apps (`RectFSpringAnim`)**: ajuste de `stiffnessX`, `stiffnessY`, `rectStiffness`, `dampingX`, `dampingY` y `rectDamping`.
+- **Fly-in on unlock ([UnlockFlyIn.java](app/src/main/java/dev/flexy/fluidmotion/UnlockFlyIn.java))**
+  - Hooks `ILauncherUnlockAnimationController$Stub` to animate icons in `CellLayout`, the search bar, the page indicator and the taskbar.
+- **Launcher animations ([LauncherAnimations.java](app/src/main/java/dev/flexy/fluidmotion/LauncherAnimations.java))**
+  - **Icons (`IconViewImpl.dispatchTouchEvent`)**: shrink on press (`0.89x`) and bounce on release, keeping velocity continuous.
+  - **Folders (`OpenPopupFolderContainer`, `OpenFullFolderContainer`)**: container scale and staggered entrance of the icons inside.
+  - **App drawer (`ApplistContainer`)**: smooth entrance when attached, and page snap speed tuning in `FastRecyclerView.getPageSnapDuration`.
+  - **Recents (`TaskListContainerView`, `TaskView`)**: staggered card entrance.
+  - **Taskbar (`TaskbarView`)**: stiffness and damping tuning in `getCustomStiffness` and `getSpringForce`.
+  - **App open and close (`RectFSpringAnim`)**: tuning of `stiffnessX`, `stiffnessY`, `rectStiffness`, `dampingX`, `dampingY` and `rectDamping`.
 
 ---
 
-## Arquitectura técnica
+## Technical architecture
 
-- **[Entry.java](app/src/main/java/dev/flexy/fluidmotion/Entry.java)**: punto de entrada declarado en `app/src/main/assets/xposed_init`.
-- **[SpringSolver.java](app/src/main/java/dev/flexy/fluidmotion/SpringSolver.java)**: solucionador de resorte con 4 sub-pasos por frame (`SUBSTEPS = 4`), conservación de velocidad entre canales activos por vista, gestión de `Looper.getMainLooper()` y uso temporal de `View.LAYER_TYPE_HARDWARE` con conteo de referencias.
-- **[SafeHook.java](app/src/main/java/dev/flexy/fluidmotion/SafeHook.java)** / **[Refl.java](app/src/main/java/dev/flexy/fluidmotion/Refl.java)** / **[XLog.java](app/src/main/java/dev/flexy/fluidmotion/XLog.java)**: utilidades de hooks protegidos con `try/catch Throwable`, reflexión segura y registro bajo tag `FluidMotion`.
-- **[Settings.java](app/src/main/java/dev/flexy/fluidmotion/Settings.java)**, **[SettingsProvider.java](app/src/main/java/dev/flexy/fluidmotion/SettingsProvider.java)**, **[RemoteSettings.java](app/src/main/java/dev/flexy/fluidmotion/RemoteSettings.java)** y **[SettingsActivity.java](app/src/main/java/dev/flexy/fluidmotion/SettingsActivity.java)**: configuración compartida vía `ContentProvider` (`content://dev.flexy.fluidmotion.settings`) con interruptor individual para cada base de animación.
+- **[Entry.java](app/src/main/java/dev/flexy/fluidmotion/Entry.java)**: entry point declared in `app/src/main/assets/xposed_init`.
+- **[SpringSolver.java](app/src/main/java/dev/flexy/fluidmotion/SpringSolver.java)**: spring solver with 4 sub-steps per frame (`SUBSTEPS = 4`), velocity kept across a view's active channels, `Looper.getMainLooper()` handling and temporary, reference-counted use of `View.LAYER_TYPE_HARDWARE`.
+- **[SafeHook.java](app/src/main/java/dev/flexy/fluidmotion/SafeHook.java)** / **[Refl.java](app/src/main/java/dev/flexy/fluidmotion/Refl.java)** / **[XLog.java](app/src/main/java/dev/flexy/fluidmotion/XLog.java)**: helpers for hooks guarded with `try/catch Throwable`, safe reflection and logging under the `FluidMotion` tag.
+- **[Settings.java](app/src/main/java/dev/flexy/fluidmotion/Settings.java)**, **[SettingsProvider.java](app/src/main/java/dev/flexy/fluidmotion/SettingsProvider.java)**, **[RemoteSettings.java](app/src/main/java/dev/flexy/fluidmotion/RemoteSettings.java)** and **[SettingsActivity.java](app/src/main/java/dev/flexy/fluidmotion/SettingsActivity.java)**: settings shared through a `ContentProvider` (`content://dev.flexy.fluidmotion.settings`), with a separate switch for each animation base.
 
 ---
 
-## Compilación e instalación
+## Build and install
 
-Requiere Android SDK `36` (`buildToolsVersion '36.0.0'`, `minSdk 35`, `targetSdk 36`) y JDK 17 (usando el wrapper Gradle `8.13` incluido):
+Needs Android SDK `36` (`buildToolsVersion '36.0.0'`, `minSdk 35`, `targetSdk 36`) and JDK 17, with the included Gradle `8.13` wrapper:
 
 ```bash
 JAVA_HOME=/opt/homebrew/opt/openjdk@17 ./gradlew assembleDebug --no-daemon
 ```
 
-El APK generado se ubica en `app/build/outputs/apk/debug/app-debug.apk`. Para instalar en el dispositivo vía ADB:
+The APK is written to `app/build/outputs/apk/debug/app-debug.apk`. To install it on the device with ADB:
 
 ```bash
 adb install -r app/build/outputs/apk/debug/app-debug.apk
 ```
 
-Después de instalar una actualización de código Xposed, realiza un **reinicio suave (soft-reboot)** o reinicia el dispositivo para que LSPosed recargue los hooks dentro de `com.android.systemui` y `com.sec.android.app.launcher`.
+After installing an update of the Xposed code, do a **soft reboot** or restart the device so LSPosed reloads the hooks inside `com.android.systemui` and `com.sec.android.app.launcher`.
